@@ -173,7 +173,7 @@ test('match cards expose a native link with an escaped destination', () => {
   const card = h.run(`buildCard({home_team:'A & B', away_team:'C', league:'premier_league',
     utc_date:'2099-01-01', home_pct:40, draw_pct:30, away_pct:30,
     home_rating:1500, away_rating:1500, home_xg:1, away_xg:1, market:null}, 0)`);
-  assert.match(card.innerHTML, /<h3 class="card-title"><a class="match-title-link" href="\/match\?/);
+  assert.match(card.innerHTML, /<h2 class="card-title"><a class="match-title-link" href="\/match\?/);
   assert.match(card.innerHTML, /&amp;home=A\+%26\+B/);
   assert.equal(card.tabIndex, undefined); // The anchor supplies native keyboard navigation.
 });

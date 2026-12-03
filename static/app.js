@@ -105,15 +105,15 @@ function buildCard(p, index) {
   card.innerHTML = `
     <div class="card-top">
       <div>
-        <h3 class="card-title"><a class="match-title-link" href="${escapeHtml(matchUrl(p))}">${escapeHtml(p.home_team)} <span class="versus">vs</span> ${escapeHtml(p.away_team)}</a></h3>
+        <h2 class="card-title"><a class="match-title-link" href="${escapeHtml(matchUrl(p))}"><span class="team-line"><span class="venue-label">Home</span>${escapeHtml(p.home_team)}</span><span class="sr-only"> versus </span><span class="team-line"><span class="venue-label">Away</span>${escapeHtml(p.away_team)}</span></a></h2>
         <p class="card-meta">${fmtDate(p.utc_date)}</p>
       </div>
       ${uncertain ? '<div class="warn-badge">LIMITED DATA</div>' : ''}
     </div>
 
-    <p class="match-takeaway">${outcomeSummary(p)}</p>
-    <div class="model-label">Chance of each result</div>
-    <div class="prob-bar">
+
+    <div class="model-label">Result probabilities</div>
+    <div class="prob-bar" aria-hidden="true">
       <div class="prob-seg home" style="width:${p.home_pct}%"></div>
       <div class="prob-seg draw" style="width:${p.draw_pct}%"></div>
       <div class="prob-seg away" style="width:${p.away_pct}%"></div>
@@ -137,7 +137,7 @@ function buildCard(p, index) {
     </div>
 
     <div class="card-link" aria-hidden="true">View match <span>↗</span></div>
-    <div class="date-row">${uncertain ? 'Less match history available.' : ''}</div>
+
   `;
 
   return card;

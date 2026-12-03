@@ -13,16 +13,16 @@
 <div class="pitch-backdrop" aria-hidden="true"><span></span><span></span><span></span></div>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header"><div class="site-header-inner">
-<a class="wordmark" href="/" aria-label="Ballr home"><img class="brand-logo" src="/logo.png" width="56" height="56" alt="">Ballr<span class="wordmark-note">FOOTBALL ANALYTICS</span></a>
+<a class="wordmark" href="/" aria-label="Ballr home"><img class="brand-logo" src="/logo.png" width="56" height="56" alt="">Ballr</a>
 <nav aria-label="Main navigation"><a href="/" aria-current="page">Fixtures</a><a href="/performance" >Performance</a></nav>
 </div></header>
 
 <main class="app" id="main-content" tabindex="-1">
   <section class="fixture-section" aria-labelledby="fixtures-title">
-    <div class="fixtures-heading"><h1 id="fixtures-title">Fixtures <span class="count-badge" id="stat-tracked">—</span></h1><span class="timezone-note">Kickoff times in your local timezone</span></div>
+    <div class="fixtures-heading"><h1 id="fixtures-title">Fixtures <span class="count-badge" id="stat-tracked">—</span></h1><span class="timezone-note">Times shown locally</span></div>
     <div class="filter-bar">
       <label class="control" for="league-select"><span>Competition</span><select id="league-select"></select></label>
-      <label class="control search-control" for="search-input"><span>Find a team</span><input type="text" id="search-input" placeholder="Search by team name" autocomplete="off"></label>
+      <label class="control search-control" for="search-input"><span>Team search</span><input type="text" id="search-input" placeholder="Search teams…" autocomplete="off"></label>
     </div>
     <div id="loader" class="loader" role="status"><span class="loading-dot" aria-hidden="true"></span>Loading fixtures…</div>
     <p id="data-freshness" role="status" hidden></p>
@@ -39,7 +39,7 @@
         </div>
   </details>
 
-  <aside class="track-record-link"><div><h2>How often are we right?</h2><p>Check past predictions against real results.</p></div><a class="button-link" href="/performance">Explore performance <span aria-hidden="true">↗</span></a></aside>
+  <aside class="track-record-link"><div><h2>Past predictions</h2><p>Measured against the final whistle.</p></div><a class="button-link" href="/performance">View results <span aria-hidden="true">↗</span></a></aside>
 </main>
 
 <script src="app.js"></script>
