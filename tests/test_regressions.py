@@ -1,4 +1,5 @@
 """Regression checks with isolated SQLite files and no external API requests."""
+import _test_environment  # Must precede application imports.
 import os
 import tempfile
 import unittest
@@ -7,9 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-_SANDBOX = tempfile.TemporaryDirectory()
-os.environ['BALLR_DB_PATH'] = str(Path(_SANDBOX.name) / 'test.db')
-os.environ['FOOTBALL_DATA_API_KEY'] = 'test-only'
+
 
 import api
 import config
@@ -40,7 +39,7 @@ class RegressionTests(unittest.TestCase):
         self.addCleanup(self.network.stop)
         database.initialize()
         with closing(database.connect()) as conn, conn:
-            for table in ('matches', 'market_prices', 'season_sync', 'prediction_archive'):
+            for table in ('matches', 'market_prices', 'season_sync', 'prediction_archive', 'prediction_snapshots'):
                 conn.execute(f'DELETE FROM {table}')
         from overload import RequestBudget
         import predictions
@@ -436,7 +435,7 @@ class RegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = str(Path(folder) / 'compact.db')
             counts = export_football_data(config.DB_PATH, output)
-            self.assertEqual(counts, {'matches': 1, 'season_sync': 1, 'prediction_archive': 0})
+            self.assertEqual(counts, {'matches': 1, 'season_sync': 1, 'prediction_archive': 0, 'prediction_snapshots': 0})
             import sqlite3
             with closing(sqlite3.connect(output)) as conn:
                 self.assertEqual(conn.execute('SELECT COUNT(*) FROM market_prices').fetchone()[0], 0)

@@ -31,17 +31,35 @@
 <div class="stat"><span class="stat-value" id="accuracy">—</span><span class="stat-label">correct picks</span></div>
 </div>
 <p id="performance-range"></p>
-<details class="match-details"><summary>Explore prediction quality</summary><div class="stats-strip simple-stats"><div class="stat"><span class="stat-value" id="brier">—</span><span class="stat-label">Ballr Brier score</span></div>
+<section class="diagnostic-section" aria-labelledby="baseline-title"><h2 id="baseline-title">Compared with simple picks</h2>
+<p>Same matches, same scoring. A useful model should improve on these alternatives.</p>
+<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Model and baseline comparison</caption><thead><tr><th scope="col">Method</th><th scope="col">Correct picks</th><th scope="col">Brier ↓</th><th scope="col">Log loss ↓</th></tr></thead><tbody id="baseline-comparison"></tbody></table></div>
+<p>Brier measures how close all three probabilities were to the result. Log loss measures how much probability Ballr gave the result that happened, penalizing confident mistakes more strongly. Lower is better for both.</p></section>
+<section class="diagnostic-section" aria-labelledby="monthly-title"><h2 id="monthly-title">Month by month</h2>
+<p>Grouped by kickoff month. Small samples can move sharply.</p>
+<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Monthly prediction results</caption><thead><tr><th scope="col">Month</th><th scope="col">Matches</th><th scope="col">Correct</th><th scope="col">Accuracy</th><th scope="col">Brier ↓</th></tr></thead><tbody id="monthly-results"></tbody></table></div></section>
+<details class="match-details" open><summary>Home wins, draws and away wins</summary><p>“Detected” means the percentage of actual results of each type that Ballr predicted correctly. For example, 4 correct draw picks from 10 actual draws means 40% detected.</p>
+<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Accuracy by actual outcome</caption><thead><tr><th scope="col">Outcome</th><th scope="col">Actual</th><th scope="col">Picked</th><th scope="col">Correct</th><th scope="col">Detected</th></tr></thead><tbody id="outcome-results"></tbody></table></div>
+<p>Rows show what happened; columns show what Ballr picked. The diagonal contains correct picks.</p>
+<div class="performance-table-wrap"><table class="performance-table"><caption>Actual result → Ballr’s pick</caption><thead><tr><th scope="col">Actual result</th><th scope="col">Home</th><th scope="col">Draw</th><th scope="col">Away</th></tr></thead><tbody id="confusion-results"></tbody></table></div></details>
+<details class="match-details" open><summary>Confidence and accuracy</summary><p>Each match appears once, grouped by the probability of Ballr’s top pick. Confidence should be close to the observed accuracy.</p>
+<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Top-pick confidence and accuracy</caption><thead><tr><th scope="col">Confidence range</th><th scope="col">Matches</th><th scope="col">Mean confidence</th><th scope="col">Accuracy</th></tr></thead><tbody id="confidence-results"></tbody></table></div></details>
+<details class="match-details" open><summary>Do our percentages match real results?</summary><div class="stats-strip simple-stats"><div class="stat"><span class="stat-value" id="brier">—</span><span class="stat-label">Ballr Brier score</span></div>
 <div class="stat"><span class="stat-value" id="baseline">—</span><span class="stat-label">league baseline Brier score</span></div>
 </div>
-<h2>Do the probabilities match reality?</h2>
+
 <p>A calibrated 60% prediction should happen about 60% of the time. Each match contributes three outcomes: home, draw and away.</p>
-<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Prediction calibration by probability range</caption><thead><tr><th scope="col">Probability range</th><th scope="col">Forecasts</th><th scope="col">Average prediction</th><th scope="col">Observed frequency</th></tr></thead><tbody id="calibration"></tbody></table></div>
-</details></section>
+<div class="performance-table-wrap"><table class="performance-table"><caption class="sr-only">Prediction calibration by probability range</caption><thead><tr><th scope="col">Probability range</th><th scope="col">Forecasts</th><th scope="col">Average prediction</th><th scope="col">Actually happened</th></tr></thead><tbody id="calibration"></tbody></table></div>
+</details>
+<section class="diagnostic-section" aria-labelledby="audit-title"><h2 id="audit-title">Match audit</h2>
+<label class="control audit-control" for="audit-filter"><span>Show</span><select id="audit-filter"><option value="misses">Latest 50 misses</option><option value="all">Latest 50 evaluated matches</option></select></label>
+<p>Saved before kickoff. Inputs can reveal patterns, but do not prove why a prediction missed.</p><div id="match-audits"></div></section>
+</section>
 <details class="how-to"><summary>How we measure</summary><div class="how-to-body">
 <p>Ballr checks every five minutes and saves the first available forecast within 24 hours of kickoff, while results data is fresh. A saved prediction is never overwritten. Recording begins when this feature is deployed; older matches are not retroactively added.</p>
 <p>The Brier score measures all three probabilities. Lower is better; equal one-third probabilities score 0.667. The baseline uses historical home/draw/away frequencies available to Ballr at the time of each prediction.</p>
-<p>Postponed matches with changed kickoff times or teams are excluded. This page evaluates the win/draw/win model only, not exact scorelines or betting returns. Small samples do not establish predictive skill.</p>
+<p>Postponed matches with changed kickoff times or teams are excluded. This page evaluates the win/draw/win model only, not exact scorelines or betting returns. Small samples do not establish predictive skill. Exact ties in the top probability are scored in home, draw, away order. Reports cover all retained forecasts for the displayed model version, not necessarily a full season.</p>
+<p>Input snapshots begin with this update and retain the latest 5,000 records across leagues. Older forecasts remain scored even after their input snapshots expire. No historical input snapshots are reconstructed.</p>
 <p id="model-version"></p>
 </div></details>
 </main>

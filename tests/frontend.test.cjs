@@ -217,3 +217,26 @@ test('fixture cards keep probabilities but defer technical detail', () => {
   assert.doesNotMatch(html,/Model xG|Elo|market-row/);
   assert.match(html,/match-title-link/);
 });
+
+test('diagnostics render metrics and audit names as text, with unavailable snapshot fallback', () => {
+  const elements = new Map();
+  const element = () => ({hidden: true, textContent: '', value: 'misses', children: [],
+    addEventListener() {}, appendChild(child) {this.children.push(child);},
+    replaceChildren() {this.children = [];}});
+  const document = {getElementById(id) {if (!elements.has(id)) elements.set(id,element());return elements.get(id);}, createElement:element};
+  const context = vm.createContext({document, AbortController, console, setTimeout:()=>1,clearTimeout(){},
+    fetch:()=>new Promise(()=>{})});
+  vm.runInContext(fs.readFileSync('static/performance.js','utf8'),context);
+  vm.runInContext(`currentReport = {accuracy:.5, brier:.6, log_loss:1.1, monthly:[{month:'2026-11',count:2,correct:1,accuracy:.5,brier:.6}],
+    recent_misses:[{home:'<img src=x onerror=alert(1)>',away:'Away',score:'0–1',correct:false,
+      kickoff:'2026-11-01',recorded_at:'2026-10-31',pick:'Home win',actual:'Away win',model_version:'test',
+      probabilities:[.6,.2,.2],brier:1.04,log_loss:1.609,snapshot:null}]}; renderDiagnostics(currentReport);`,context);
+  assert.equal(elements.get('monthly-results').children[0].children[3].textContent,'50.0%');
+  const audit = elements.get('match-audits').children[0];
+  assert.match(audit.children[0].textContent, /<img/);
+  assert.equal(audit.children[0].innerHTML, undefined);
+  assert.match(audit.children.at(-1).textContent,/snapshot unavailable/);
+  elements.get('audit-filter').value='all';
+  vm.runInContext('renderAudits()',context);
+  assert.equal(elements.get('match-audits').children[0].textContent,'No evaluated matches in this view.');
+});

@@ -1,4 +1,5 @@
 """Immutable pre-kickoff forecasts and honest, forward-looking evaluation."""
+import json
 import logging
 import threading
 import time
@@ -13,6 +14,8 @@ from storage_guard import allow_optional_writes
 
 logger = logging.getLogger(__name__)
 ARCHIVE_LIMIT = 100000
+SNAPSHOT_LIMIT = 5000
+SNAPSHOT_BYTES = 2048
 
 
 def ensure_schema(db_path=DB_PATH):
@@ -25,6 +28,33 @@ def ensure_schema(db_path=DB_PATH):
             baseline_home REAL NOT NULL, baseline_draw REAL NOT NULL, baseline_away REAL NOT NULL
         )''')
 
+        conn.execute('''CREATE TABLE IF NOT EXISTS prediction_snapshots (
+            match_id INTEGER PRIMARY KEY, payload TEXT NOT NULL CHECK(length(payload) <= 2048)
+        )''')
+
+
+def save_snapshot(conn, match_id, prediction, context, freshness):
+    # Fixed scalar whitelist: never retain raw provider payloads or score grids.
+    keys = ('home_rating', 'away_rating', 'home_rating_known', 'away_rating_known',
+            'home_form', 'away_form', 'home_xg', 'away_xg')
+    payload = {key: prediction.get(key) for key in keys}
+    for side in ('home', 'away'):
+        payload[f'{side}_rating'] = context[0].get(
+            prediction.get(f'{side}_team'), payload[f'{side}_rating'])
+    payload.update(schema_version=1, results_revision=context[2],
+                   last_results_sync=freshness.get('last_results_sync'),
+                   results_stale=freshness.get('stale'),
+                   input_note='For elo-mc-v1, Elo ratings drive the outcome probabilities. Form and projected goals are diagnostic context, not additional inputs to that model.')
+    encoded = json.dumps(payload, separators=(',', ':'))
+    if len(encoded.encode('utf-8')) > SNAPSHOT_BYTES:
+        return
+    conn.execute('INSERT OR IGNORE INTO prediction_snapshots VALUES (?, ?)', (match_id, encoded))
+    conn.execute('''DELETE FROM prediction_snapshots WHERE match_id IN (
+        SELECT s.match_id FROM prediction_snapshots s
+        LEFT JOIN prediction_archive p ON p.match_id=s.match_id
+        ORDER BY p.recorded_at DESC, s.match_id DESC LIMIT -1 OFFSET ?)
+        ''', (SNAPSHOT_LIMIT,))
+
 
 def capture_predictions(db_path=DB_PATH, now=None):
     from predictions import model_context, cached_prediction, MODEL_VERSION
@@ -34,7 +64,8 @@ def capture_predictions(db_path=DB_PATH, now=None):
         return 0
     captured = 0
     for league in LEAGUES:
-        if not league_status(league, db_path)['ready']:
+        freshness = league_status(league, db_path)
+        if not freshness['ready']:
             continue
         with closing(connect(db_path)) as conn:
             fixtures = conn.execute("""SELECT id, home_team, away_team, utc_date FROM matches
@@ -76,6 +107,8 @@ def capture_predictions(db_path=DB_PATH, now=None):
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (match_id, league, home, away, kickoff, recorded.isoformat(), MODEL_VERSION,
                      *(p / total for p in probs), *context[3]))
+                if cursor.rowcount:
+                    save_snapshot(conn, match_id, prediction, context, freshness)
                 captured += cursor.rowcount
     report('prediction_archive')
     return captured
@@ -83,45 +116,15 @@ def capture_predictions(db_path=DB_PATH, now=None):
 
 def performance_report(league, db_path=DB_PATH):
     from predictions import MODEL_VERSION
+    from diagnostics import evaluate
     with closing(connect(db_path)) as conn:
         rows = conn.execute('''SELECT p.*, m.status, m.home_score, m.away_score,
-            m.utc_date, m.home_team, m.away_team FROM prediction_archive p
-            LEFT JOIN matches m ON p.match_id=m.id WHERE p.competition=? AND p.model_version=?
-            ORDER BY p.recorded_at''', (league, MODEL_VERSION)).fetchall()
-    scored, excluded = [], 0
-    for row in rows:
-        if row[13] != 'FINISHED' or row[14] is None or row[15] is None:
-            continue
-        # Postponements and changed teams are not comparable to the original forecast.
-        if (row[4], row[2], row[3]) != (row[16], row[17], row[18]):
-            excluded += 1
-            continue
-        outcome = 0 if row[14] > row[15] else 1 if row[14] == row[15] else 2
-        scored.append((row, outcome))
-    bins = [{'count': 0, 'predicted_sum': 0., 'observed_sum': 0} for _ in range(10)]
-    model_brier = baseline_brier = correct = 0
-    for row, outcome in scored:
-        probs, baseline = row[7:10], row[10:13]
-        model_brier += sum((p - int(i == outcome)) ** 2 for i, p in enumerate(probs))
-        baseline_brier += sum((p - int(i == outcome)) ** 2 for i, p in enumerate(baseline))
-        correct += int(max(range(3), key=lambda i: probs[i]) == outcome)
-        for i, p in enumerate(probs):
-            bucket = bins[min(9, int(p * 10))]
-            bucket['count'] += 1
-            bucket['predicted_sum'] += p
-            bucket['observed_sum'] += int(i == outcome)
-    n = len(scored)
-    return {'league': league, 'model_version': MODEL_VERSION, 'recorded': len(rows),
-            'evaluated': n, 'excluded': excluded, 'pending': len(rows) - n - excluded,
-            'accuracy': correct / n if n else None,
-            'brier': model_brier / n if n else None,
-            'baseline_brier': baseline_brier / n if n else None,
-            'first_recorded': rows[0][5] if rows else None,
-            'last_recorded': rows[-1][5] if rows else None,
-            'calibration': [{'range': f'{i*10}–{(i+1)*10}%', 'count': b['count'],
-                             'predicted': b['predicted_sum']/b['count'] if b['count'] else None,
-                             'observed': b['observed_sum']/b['count'] if b['count'] else None}
-                            for i,b in enumerate(bins)]}
+            m.utc_date, m.home_team, m.away_team, s.payload FROM prediction_archive p
+            LEFT JOIN matches m ON p.match_id=m.id
+            LEFT JOIN prediction_snapshots s ON p.match_id=s.match_id
+            WHERE p.competition=? AND p.model_version=?
+            ORDER BY p.kickoff, p.match_id''', (league, MODEL_VERSION))
+        return evaluate(rows, league, MODEL_VERSION)
 
 
 def _capture_loop(db_path):

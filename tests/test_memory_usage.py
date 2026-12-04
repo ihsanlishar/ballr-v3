@@ -1,4 +1,6 @@
 """Provider payload trimming preserves the fields used by the application."""
+
+import _test_environment  # Must precede application imports.
 import json
 import unittest
 from unittest.mock import Mock, patch
