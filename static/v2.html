@@ -1,0 +1,50 @@
+<!-- static/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ballr — V1 vs V2 Beta</title>
+<meta name="theme-color" content="#090f1c">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/v2.css">
+</head>
+<body>
+<div class="pitch-backdrop" aria-hidden="true"><span></span><span></span><span></span></div>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="site-header-inner">
+<a class="wordmark" href="/" aria-label="Ballr home"><img class="brand-logo" src="/logo.png" width="56" height="56" alt="">Ballr</a>
+<nav aria-label="Main navigation"><a href="/">Fixtures</a><a href="/performance" >Performance</a><a href="/v2.html" aria-current="page">V2 <span class="beta-tag">Beta</span></a></nav>
+</div></header>
+
+<main class="app lab" id="main-content" tabindex="-1">
+  <div class="lab-title"><h1>V1 vs V2 <span class="beta-tag">Beta</span></h1>
+    <p>V1 powers Fixtures. V2 is an offline experiment.</p>
+  </div>
+  <div class="lab-tools" hidden>
+    <div role="group" aria-label="Comparison dataset" class="segments">
+      <button data-sample="archive" aria-pressed="true">2026/27 archive</button>
+      <button data-sample="history" aria-pressed="false">Historical replay</button>
+    </div>
+    <select id="competition" aria-label="Competition"></select>
+  </div>
+  <p role="status" id="lab-status">Loading comparison…</p>
+  <noscript>Enable JavaScript to compare predictions.</noscript>
+  <div id="charts"></div>
+  <details class="how-to">
+    <summary>How the comparison works</summary>
+    <div class="how-to-body">
+      <p>Each engine picks the most likely result from a home win, draw or away win. Accuracy counts how often that pick was right.</p>
+      <p>V2 starts with V1’s forecast. It adjusts for the previous season, draw rates, and each team’s shots and expected goals for and against over five matches. Missing statistics contribute no adjustment.</p>
+      <p>The 2026/27 archive compares saved V1 forecasts with V2 estimates calculated later. These results helped us choose V2’s weights. They don’t establish how well V2 will predict new matches.</p>
+      <p>The historical replay reconstructs both engines using earlier match days. It covers England and Spain from 2015/16 to 2020/21. One English fixture is missing. The two samples use different data sources and are scored separately.</p>
+      <p>Sources include Ballr’s saved forecasts, <a href="https://www.football-data.co.uk/">Football-Data</a> and the <a href="https://github.com/douglasbc/scraping-understat-dataset">Understat shot archive</a>. This page is a fixed snapshot.</p>
+    </div>
+  </details>
+</main>
+<footer class="site-footer"><span>Ballr</span><a href="/performance">V1 performance</a></footer>
+<script src="/motion.js"></script>
+<script src="/v2.js"></script>
+</body>
+</html>
