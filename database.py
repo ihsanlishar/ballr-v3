@@ -16,7 +16,7 @@ def initialize(db_path=DB_PATH):
     finally:
         conn.close()
     from ingest_last_season import ensure_schema
-    from polymarket_client import ensure_price_schema
+    from markets.polymarket_client import ensure_price_schema
     ensure_schema(db_path)
     ensure_price_schema(db_path)
     from performance import ensure_schema as ensure_archive_schema

@@ -9,7 +9,7 @@ import json
 from contextlib import closing
 from config import DB_PATH
 from database import connect
-from elo_engine import ratings_from_rows, INITIAL_RATING
+from models.elo_engine import ratings_from_rows, INITIAL_RATING
 from request_cache import RequestCache
 from readiness import league_status
 
@@ -37,9 +37,9 @@ def model_context(league_key, db_path=DB_PATH):
             return ratings, profiles, revision, baseline
         return _context_cache.get((str(db_path), league_key, revision), build)
 
-from match_simulator import build_goal_profiles, score_projection, simulate_match
-from fixtures import get_upcoming_fixtures
-from local_market import get_grouped_market_matches, find_market_odds
+from models.match_simulator import build_goal_profiles, score_projection, simulate_match
+from data.fixtures import get_upcoming_fixtures
+from markets.local_market import get_grouped_market_matches, find_market_odds
 
 
 def build_prediction(league_key, fixture, ratings, goal_profiles, grouped_market_matches):

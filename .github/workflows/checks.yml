@@ -16,3 +16,14 @@ jobs:
       - run: node --test tests/frontend.test.cjs
       - run: node --check static/match.js
       - run: node --check static/performance.js
+      - run: node --check static/app.js
+      - run: node --check static/motion.js
+      - name: Check Python syntax without starting workers
+        run: |
+          python - <<'PYTHON'
+          import ast
+          from pathlib import Path
+          for folder in map(Path, ('.', 'scripts', 'tests', 'models', 'markets', 'data', 'analysis', 'analysis/tests')):
+              for path in folder.glob('*.py'):
+                  ast.parse(path.read_text(), filename=str(path))
+          PYTHON

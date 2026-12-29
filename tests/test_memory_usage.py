@@ -5,8 +5,8 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-import football_client
-import polymarket_client
+from data import football_client
+from markets import polymarket_client
 from request_cache import RequestCache
 
 

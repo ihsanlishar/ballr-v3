@@ -1,6 +1,6 @@
 """Upcoming scheduled and timed fixtures, sharing the results API cache."""
 from datetime import datetime, timezone
-from football_client import get_season_matches
+from data.football_client import get_season_matches
 from leagues import LEAGUES
 from contextlib import closing
 from database import connect

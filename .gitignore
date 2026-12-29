@@ -8,3 +8,30 @@ __pycache__/
 *.db-wal
 *.db-shm
 .DS_Store
+
+# SQLite variants and journals; never commit datasets or downloaded backups.
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+ballr-essential-data-*.zip
+# Local keys, logs, test output, and editor files.
+*.pem
+*.key
+*.log
+.coverage
+htmlcov/
+.pytest_cache/
+node_modules/
+
+# Local tooling and Python build output
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+/build/
+/dist/

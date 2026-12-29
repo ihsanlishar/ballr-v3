@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 from config import DB_PATH, current_season
-from football_client import get_season_matches
+from data.football_client import get_season_matches
 from ingest_last_season import store_matches
 from leagues import LEAGUES
 from operations import report

@@ -11,7 +11,7 @@ from config import DB_PATH
 from operations import report
 from storage_guard import write_quotes
 from leagues import LEAGUES
-from polymarket_client import find_all_matches, is_moneyline_market, is_draw_market, ensure_price_schema
+from markets.polymarket_client import find_all_matches, is_moneyline_market, is_draw_market, ensure_price_schema
 
 logger = logging.getLogger(__name__)
 WS_URL = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'

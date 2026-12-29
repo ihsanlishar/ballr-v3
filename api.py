@@ -16,7 +16,7 @@ from contextlib import closing
 from flask import Flask, jsonify, request, send_from_directory, g, send_file
 
 from predictions import get_match_prediction, get_predictions
-from fixtures import COMPETITIONS
+from data.fixtures import COMPETITIONS
 
 logging.basicConfig(level=logging.INFO)
 
@@ -232,7 +232,7 @@ _workers_lock = threading.Lock()
 
 def start_background_workers():
     global _workers_started
-    from live_feed import start_all_league_feeds
+    from markets.live_feed import start_all_league_feeds
     from results_refresh import start_results_refresh
     from db_maintenance import start_db_maintenance
     from performance import start_prediction_archive

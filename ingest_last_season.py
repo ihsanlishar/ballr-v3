@@ -3,7 +3,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from config import DB_PATH, current_season
 from database import connect
-from football_client import get_season_matches
+from data.football_client import get_season_matches
 from leagues import LEAGUES
 
 

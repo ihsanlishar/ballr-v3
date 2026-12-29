@@ -1,16 +1,10 @@
-# local_market.py
-"""
-Local, in-process replacement for the earlier oddscope_bridge.py's
-HTTP calls. Reads live Polymarket odds directly from the shared
-ballr.db, using polymarket_client's proven event-ID grouping and
-bid/ask-midpoint pricing — no network hop, no separate process.
-"""
-from config import DB_PATH
+"""Match grouped Polymarket events to fixtures and read fresh quotes from SQLite."""
 from datetime import datetime, timezone
 import math
-from config import MARKET_MAX_AGE_SECONDS
 
-from polymarket_client import find_grouped_matches, get_yes_asset_id, get_latest_market_price_with_timestamp
+from config import DB_PATH, MARKET_MAX_AGE_SECONDS
+
+from markets.polymarket_client import find_grouped_matches, get_yes_asset_id, get_latest_market_price_with_timestamp
 
 
 def get_grouped_market_matches(league_key):

@@ -14,16 +14,16 @@ import api
 import config
 import database
 import db_bootstrap
-import football_client
+from data import football_client
 import readiness
-from fixtures import get_upcoming_fixtures
+from data.fixtures import get_upcoming_fixtures
 from ingest_last_season import store_matches
-from live_feed import LeagueFeed
-from local_market import find_market_odds
+from markets.live_feed import LeagueFeed
+from markets.local_market import find_market_odds
 from request_cache import RequestCache
 from results_refresh import fetch_and_upsert_season
-from match_simulator import build_goal_profiles, score_projection
-from backtest_scoreline import run_scoreline_backtest
+from models.match_simulator import build_goal_profiles, score_projection
+from analysis.backtest_scoreline import run_scoreline_backtest
 
 
 def fixture(identifier=1, status='FINISHED', date='2026-08-01T12:00:00Z', home=2, away=1):
@@ -85,7 +85,7 @@ class RegressionTests(unittest.TestCase):
     def test_saved_fixtures_expire_and_are_labelled(self):
         self.seed()
         store_matches([fixture(2, 'TIMED', '2099-09-01T12:00:00Z', None, None)], 'premier_league', config.current_season())
-        with patch('fixtures.get_season_matches', side_effect=RuntimeError('offline')):
+        with patch('data.fixtures.get_season_matches', side_effect=RuntimeError('offline')):
             saved = get_upcoming_fixtures('premier_league')
             self.assertTrue(saved[0]['fixtures_stale'])
             with closing(database.connect()) as conn, conn:
@@ -201,7 +201,7 @@ class RegressionTests(unittest.TestCase):
                    fixture(2, 'SCHEDULED', '2099-09-01T12:00:00Z'),
                    fixture(3, 'FINISHED', '2099-08-01T12:00:00Z'),
                    fixture(4, 'TIMED', '2000-01-01T12:00:00Z')]
-        with patch('fixtures.get_season_matches', return_value=matches):
+        with patch('data.fixtures.get_season_matches', return_value=matches):
             self.assertEqual(len(get_upcoming_fixtures('premier_league', None)), 2)
             self.assertEqual(get_upcoming_fixtures('premier_league', 1)[0]['utc_date'], '2099-09-01T12:00:00Z')
 
@@ -247,8 +247,8 @@ class RegressionTests(unittest.TestCase):
         response.json.return_value = {'matches': [fixture()]}
         with patch.object(football_client, '_cache', RequestCache(120)), \
              patch.object(football_client, '_last_request', float('-inf')), \
-             patch('football_client.requests.get', return_value=response) as get, \
-             patch('football_client.time.sleep') as sleep:
+             patch('data.football_client.requests.get', return_value=response) as get, \
+             patch('data.football_client.time.sleep') as sleep:
             football_client.get_season_matches('PL')
             football_client.get_season_matches('PL')
             football_client.get_season_matches('PD')
@@ -258,7 +258,7 @@ class RegressionTests(unittest.TestCase):
 
     def test_empty_feed_can_connect_after_discovery(self):
         feed = LeagueFeed('premier_league')
-        with patch('live_feed.websocket.WebSocketApp') as factory:
+        with patch('markets.live_feed.websocket.WebSocketApp') as factory:
             feed._start_connection()
             factory.assert_not_called()
             with patch.object(feed, 'build_tracked_asset_ids', return_value=(['asset'], [])):
@@ -314,13 +314,13 @@ class RegressionTests(unittest.TestCase):
         def market(asset): return {'outcomes': ['Yes'], 'clob_token_ids': [asset], 'closed': False}
         group = {'one': {'date': None, 'teams': {'Home FC': market('h'), 'Away FC': market('a')}, 'draw': market('d')}}
         now = datetime.now(timezone.utc).isoformat()
-        with patch('local_market.get_latest_market_price_with_timestamp', side_effect=[(.4, now), (.3, now), (.3, now)]):
+        with patch('markets.local_market.get_latest_market_price_with_timestamp', side_effect=[(.4, now), (.3, now), (.3, now)]):
             self.assertEqual(find_market_odds(group, 'Home FC', 'Away FC')['draw_pct'], 30)
         old = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-        with patch('local_market.get_latest_market_price_with_timestamp', return_value=(.3, old)):
+        with patch('markets.local_market.get_latest_market_price_with_timestamp', return_value=(.3, old)):
             self.assertIsNone(find_market_odds(group, 'Home FC', 'Away FC'))
         group['one']['draw'] = None
-        with patch('local_market.get_latest_market_price_with_timestamp', return_value=(.3, now)):
+        with patch('markets.local_market.get_latest_market_price_with_timestamp', return_value=(.3, now)):
             self.assertIsNone(find_market_odds(group, 'Home FC', 'Away FC'))
 
     def test_indexes_and_wal(self):
@@ -376,7 +376,7 @@ class RegressionTests(unittest.TestCase):
 
     def test_worker_start_is_idempotent_and_initializes_configured_path(self):
         with patch.object(api, '_workers_started', False), patch('api.initialize') as init, \
-             patch('live_feed.start_all_league_feeds') as feeds, \
+             patch('markets.live_feed.start_all_league_feeds') as feeds, \
              patch('results_refresh.start_results_refresh') as results, \
              patch('db_maintenance.start_db_maintenance') as maintenance, \
              patch('performance.start_prediction_archive') as archive:
@@ -398,7 +398,7 @@ class RegressionTests(unittest.TestCase):
         matches = [fixture(), fixture(2, date='2026-08-02T12:00:00Z', home=6, away=0)]
         store_matches(matches, 'premier_league', config.current_season())
         result = run_scoreline_backtest('premier_league', warmup_matches=1)
-        from elo_engine import update_ratings
+        from models.elo_engine import update_ratings
         with closing(database.connect()) as conn, conn:
             conn.execute('DELETE FROM matches WHERE id = 2')
         ratings = dict(zip(('Home FC', 'Away FC'), update_ratings(1500, 1500, 2, 1)))
@@ -423,7 +423,7 @@ class RegressionTests(unittest.TestCase):
                 {'asset_id': 'same', 'best_bid': '0.6', 'best_ask': '0.8'}]}))
             rows = conn.execute('SELECT asset_id, price FROM market_prices').fetchall()
         self.assertEqual(rows, [('same', .7)])
-        from polymarket_client import get_latest_market_price_with_timestamp
+        from markets.polymarket_client import get_latest_market_price_with_timestamp
         self.assertEqual(get_latest_market_price_with_timestamp('same')[0], .7)
 
     def test_export_preserves_football_and_omits_tick_history(self):
@@ -447,7 +447,7 @@ class RegressionTests(unittest.TestCase):
             conn.execute('DROP TABLE price_updates')
 
     def test_closed_event_lookup_does_not_contaminate_open_cache(self):
-        import polymarket_client as markets
+        from markets import polymarket_client as markets
         open_events = [{'id': 'open', 'markets': []}]
         closed_events = [{'id': 'closed', 'markets': []}]
         with patch.object(markets, '_fetch_events', side_effect=lambda slug, closed: closed_events if closed else open_events):
@@ -455,7 +455,7 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(len(open_events), 1)
 
     def test_unverified_yes_token_is_not_used(self):
-        from polymarket_client import get_yes_asset_id
+        from markets.polymarket_client import get_yes_asset_id
         self.assertIsNone(get_yes_asset_id({'clob_token_ids': ['unverified']}))
         self.assertEqual(get_yes_asset_id({'outcomes': ['No', 'Yes'], 'clob_token_ids': ['n', 'y']}), 'y')
 
@@ -492,7 +492,7 @@ def provider(code, season):
              'score': {'fullTime': {'home': 2, 'away': 1}}}]
 
 with patch('requests.sessions.Session.request', side_effect=AssertionError('Network forbidden')), \
-     patch('live_feed.start_all_league_feeds'), \
+     patch('markets.live_feed.start_all_league_feeds'), \
      patch('results_refresh.get_season_matches', side_effect=provider), \
      patch('ingest_last_season.get_season_matches', side_effect=provider) as history:
     import wsgi
