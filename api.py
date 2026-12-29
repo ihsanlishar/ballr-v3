@@ -29,7 +29,7 @@ backup_budget = RequestBudget(capacity=1, per_second=1/3600, concurrent=1)
 
 @app.before_request
 def protect_capacity():
-    if request.path in ('/api/predictions', '/api/match', '/api/performance'):
+    if request.path in ('/api/predictions', '/api/match', '/api/performance', '/api/beta'):
         if not request_budget.acquire():
             return jsonify({'error': 'Ballr is busy. Please retry shortly.'}), 429, {'Retry-After': '5'}
         g.budget_acquired = True
@@ -149,6 +149,16 @@ def ready():
     is_ready = bool(os.environ.get('FOOTBALL_DATA_API_KEY')) and all(
         status['ready'] for status in statuses.values())
     return jsonify({'status': 'ready' if is_ready else 'updating', 'leagues': statuses}), 200 if is_ready else 503
+
+
+@app.route('/api/beta')
+def beta_comparison():
+    import beta
+    from leagues import LEAGUES
+    league = request.args.get('league')
+    if league is not None and league not in LEAGUES:
+        return jsonify(error='Unknown competition'), 400
+    return jsonify(beta.report(DB_PATH, league)), 200, {'Cache-Control': 'no-store'}
 
 
 @app.route('/performance')

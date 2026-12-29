@@ -1,4 +1,5 @@
 """Immutable pre-kickoff forecasts and honest, forward-looking evaluation."""
+import beta
 import json
 import logging
 import threading
@@ -28,6 +29,10 @@ def ensure_schema(db_path=DB_PATH):
             baseline_home REAL NOT NULL, baseline_draw REAL NOT NULL, baseline_away REAL NOT NULL
         )''')
 
+        conn.execute('''CREATE TABLE IF NOT EXISTS beta_forecasts (
+            match_id INTEGER PRIMARY KEY, version TEXT NOT NULL,
+            home_prob REAL NOT NULL, draw_prob REAL NOT NULL, away_prob REAL NOT NULL
+        )''')
         conn.execute('''CREATE TABLE IF NOT EXISTS prediction_snapshots (
             match_id INTEGER PRIMARY KEY, payload TEXT NOT NULL CHECK(length(payload) <= 2048)
         )''')
@@ -103,11 +108,24 @@ def capture_predictions(db_path=DB_PATH, now=None):
                 if conn.execute('SELECT COUNT(*) FROM prediction_archive').fetchone()[0] >= ARCHIVE_LIMIT:
                     report('prediction_archive', 'capacity')
                     return captured
+                challenger = None
+                if MODEL_VERSION == 'elo-mc-v1':
+                    try:
+                        challenger = beta.probabilities(conn, match_id, league, home, away, kickoff,
+                                                        [p / total for p in probs], recorded)
+                    except (ValueError, TypeError, ArithmeticError):
+                        logger.exception('Skipping invalid beta inputs for %s', match_id)
+                recorded = max(now, datetime.now(timezone.utc))
+                if recorded >= datetime.fromisoformat(kickoff.replace('Z', '+00:00')):
+                    continue
                 cursor = conn.execute('''INSERT OR IGNORE INTO prediction_archive
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (match_id, league, home, away, kickoff, recorded.isoformat(), MODEL_VERSION,
                      *(p / total for p in probs), *context[3]))
                 if cursor.rowcount:
+                    if challenger is not None:
+                        conn.execute('INSERT INTO beta_forecasts VALUES (?, ?, ?, ?, ?)',
+                                     (match_id, beta.VERSION, *challenger))
                     save_snapshot(conn, match_id, prediction, context, freshness)
                 captured += cursor.rowcount
     report('prediction_archive')

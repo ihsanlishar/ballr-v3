@@ -39,7 +39,7 @@ class RegressionTests(unittest.TestCase):
         self.addCleanup(self.network.stop)
         database.initialize()
         with closing(database.connect()) as conn, conn:
-            for table in ('matches', 'market_prices', 'season_sync', 'prediction_archive', 'prediction_snapshots'):
+            for table in ('matches', 'market_prices', 'season_sync', 'prediction_archive', 'prediction_snapshots', 'beta_forecasts'):
                 conn.execute(f'DELETE FROM {table}')
         from overload import RequestBudget
         import predictions
@@ -435,7 +435,7 @@ class RegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = str(Path(folder) / 'compact.db')
             counts = export_football_data(config.DB_PATH, output)
-            self.assertEqual(counts, {'matches': 1, 'season_sync': 1, 'prediction_archive': 0, 'prediction_snapshots': 0})
+            self.assertEqual(counts, {'matches': 1, 'season_sync': 1, 'prediction_archive': 0, 'prediction_snapshots': 0, 'beta_forecasts': 0})
             import sqlite3
             with closing(sqlite3.connect(output)) as conn:
                 self.assertEqual(conn.execute('SELECT COUNT(*) FROM market_prices').fetchone()[0], 0)

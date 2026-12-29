@@ -1,4 +1,4 @@
-<!-- static/index.html -->
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#090f1c">
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="/v2.css">
+<link rel="stylesheet" href="/v2.css?live=1">
 </head>
 <body>
 <div class="pitch-backdrop" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -18,33 +18,48 @@
 <nav aria-label="Main navigation"><a href="/">Fixtures</a><a href="/performance" >Performance</a><a href="/v2.html" aria-current="page">V2 <span class="beta-tag">Beta</span></a></nav>
 </div></header>
 
-<main class="app lab" id="main-content" tabindex="-1">
-  <div class="lab-title"><h1>V1 vs V2 <span class="beta-tag">Beta</span></h1>
-    <p>V1 powers Fixtures. V2 is an offline experiment.</p>
+<main class="app duel" id="main-content" tabindex="-1">
+  <div class="tools">
+    <h1>Head to head <span class="beta-tag">Beta</span></h1>
+    <select id="league" aria-label="Competition">
+      <option value="">All competitions</option>
+      <option value="premier_league">Premier League</option>
+      <option value="la_liga">La Liga</option>
+      <option value="champions_league">Champions League</option>
+    </select>
   </div>
-  <div class="lab-tools" hidden>
-    <div role="group" aria-label="Comparison dataset" class="segments">
-      <button data-sample="archive" aria-pressed="true">2026/27 archive</button>
-      <button data-sample="history" aria-pressed="false">Historical replay</button>
+  <div id="notice" role="status">Loading locked predictions…</div>
+  <button hidden id="retry">Try again</button>
+  <div id="board" hidden>
+    <section class="pitch" aria-label="Prediction accuracy">
+      <div class="side one"><strong>V1</strong><span>Fixtures</span><b id="rate1"></b><small id="hits1"></small></div>
+      <div class="centre"><b id="played"></b><span>Scored</span></div>
+      <div class="side two"><strong>V2</strong><span>Beta</span><b id="rate2"></b><small id="hits2"></small></div>
+    </section>
+    <div class="strip" id="record"></div>
+    <section class="timeline">
+      <div class="row"><h2>Accuracy over time</h2><div class="key"><span class="one">V1 ━</span> <span class="two">V2 ┄</span></div></div>
+      <div id="plot"></div>
+    </section>
+    <div class="row match-tools">
+      <div role="group" aria-label="Match list">
+        <button id="pending" aria-pressed="true">Upcoming</button>
+        <button id="finished" aria-pressed="false">Results</button>
+      </div>
+      <label><input type="checkbox" id="different"> Different picks</label>
     </div>
-    <select id="competition" aria-label="Competition"></select>
+    <div id="matches"></div>
   </div>
-  <p role="status" id="lab-status">Loading comparison…</p>
-  <noscript>Enable JavaScript to compare predictions.</noscript>
-  <div id="charts"></div>
   <details class="how-to">
-    <summary>How the comparison works</summary>
+    <summary>What counts as a win?</summary>
     <div class="how-to-body">
-      <p>Each engine picks the most likely result from a home win, draw or away win. Accuracy counts how often that pick was right.</p>
-      <p>V2 starts with V1’s forecast. It adjusts for the previous season, draw rates, and each team’s shots and expected goals for and against over five matches. Missing statistics contribute no adjustment.</p>
-      <p>The 2026/27 archive compares saved V1 forecasts with V2 estimates calculated later. These results helped us choose V2’s weights. They don’t establish how well V2 will predict new matches.</p>
-      <p>The historical replay reconstructs both engines using earlier match days. It covers England and Spain from 2015/16 to 2020/21. One English fixture is missing. The two samples use different data sources and are scored separately.</p>
-      <p>Sources include Ballr’s saved forecasts, <a href="https://www.football-data.co.uk/">Football-Data</a> and the <a href="https://github.com/douglasbc/scraping-understat-dataset">Understat shot archive</a>. This page is a fixed snapshot.</p>
+      <p>Both picks lock together within 24 hours of kickoff. The most likely outcome wins if it matches the final result. We exclude rescheduled fixtures and matches without two locked picks.</p>
+      <p>V1 runs Fixtures. V2 Beta uses the same starting probabilities and adjusts them for previous-season strength and draw rates. The live feed lacks shot and expected goal data, so this test uses V2’s results-only mode.</p>
+      <p>Accuracy covers every scored pair since launch. The chart shows cumulative accuracy on up to 90 match days. Results lists the latest 20. Times are local.</p>
     </div>
   </details>
 </main>
 <footer class="site-footer"><span>Ballr</span><a href="/performance">V1 performance</a></footer>
 <script src="/motion.js"></script>
-<script src="/v2.js"></script>
-</body>
-</html>
+<script src="/v2.js?live=1"></script>
+</body></html>

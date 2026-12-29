@@ -23,7 +23,7 @@ def export_football_data(source, output):
     with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as src:
         src.execute('BEGIN')  # Consistent snapshot across essential tables.
         tables = {row[0] for row in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        unknown = tables - {'matches', 'season_sync', 'price_updates', 'market_prices', 'prediction_archive', 'prediction_snapshots', 'sqlite_sequence'}
+        unknown = tables - {'matches', 'season_sync', 'price_updates', 'market_prices', 'prediction_archive', 'prediction_snapshots', 'beta_forecasts', 'sqlite_sequence'}
         if unknown:
             raise ValueError(f'Unexpected tables require manual review: {sorted(unknown)}')
         if 'matches' not in tables:
@@ -32,7 +32,7 @@ def export_football_data(source, output):
         with closing(sqlite3.connect(output)) as dst:
             counts = {}
             with dst:
-                for table in ('matches', 'season_sync', 'prediction_archive', 'prediction_snapshots'):
+                for table in ('matches', 'season_sync', 'prediction_archive', 'prediction_snapshots', 'beta_forecasts'):
                     if table not in tables:
                         continue
                     columns = [row[1] for row in src.execute(f'PRAGMA table_info({table})')]
@@ -44,7 +44,7 @@ def export_football_data(source, output):
                                     src.execute(f'SELECT * FROM {table}'))
                     # Compare complete small football tables, not only counts.
                     order = {'matches': 'id', 'season_sync': 'competition, season',
-                             'prediction_archive': 'match_id', 'prediction_snapshots': 'match_id'}[table]
+                             'prediction_archive': 'match_id', 'prediction_snapshots': 'match_id', 'beta_forecasts': 'match_id'}[table]
                     original = src.execute(f'SELECT * FROM {table} ORDER BY {order}')
                     copied = dst.execute(f'SELECT * FROM {table} ORDER BY {order}')
                     count = 0
