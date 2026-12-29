@@ -1,6 +1,8 @@
 /* Shared presentation for fixtures, match analysis, and model performance. */
 :root {
   color-scheme: dark;
+  --fine-lines: repeating-linear-gradient(115deg, transparent 0 7px, #ffffff06 7px 8px);
+  --field-wash: linear-gradient(105deg, #112e48, #0b1628 48%, #162f2a);
   --bg: #090f1c; --bg-raise: #17283d; --card-bg: #101c2e;
   --text: #edf3f9; --text-muted: #a3b3c6; --card-border: #2a3b50;
   --home: #b1d891; --draw: #a5afc1; --away: #79bce4; --warn: #f2c57d;
@@ -145,7 +147,7 @@ nav a:hover { color: var(--text); }
 .app:not(.performance-page) .masthead h1 { font-size: clamp(36px, 5.6vw, 64px); }
 .intro-rule { background: var(--away); width: 28px; }
 .match-card { transition: border-color .2s ease, background .2s ease; }
-.match-card:hover { border-color: #63849e; background: #142238; }
+.match-card:hover { border-color: #63849e; background-color: #192f45; }
 .card-link { border-top: 1px solid var(--card-border); padding-top: 16px; }
 .legend-value, .stat-value, .outcome-values b { font-family: var(--font-mono); letter-spacing: -1px; }
 .prob-bar { height: 10px; }
@@ -180,26 +182,31 @@ button:active, .button-link:active { transform: translateY(1px); }
 
 .simple-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
-/* Compact dashboard and a decorative pitch, animated only with transforms. */
+/* The curves move as two layers so no paths are redrawn by JavaScript. */
 body { isolation: isolate; }
-.pitch-backdrop { position: fixed; z-index: -1; pointer-events: none; inset: 100px -80px auto auto;
- width: min(900px, 110vw); height: 620px; opacity: .16; overflow: hidden;
- border: 1px solid #64b8eb; border-radius: 3px;
- background: linear-gradient(90deg, transparent calc(50% - .5px), #64b8eb 50%, transparent calc(50% + .5px)); }
-.pitch-backdrop::before { content: ''; position: absolute; width: 180px; height: 180px;
- border: 1px solid #64b8eb; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-.pitch-backdrop::after { content: ''; position: absolute; inset: 25% 0; border: 1px solid #64b8eb; border-left: 0; border-right: 0; }
-.pitch-backdrop span { position: absolute; left: -34%; top: 22%; width: 34%; height: 2px;
- background: linear-gradient(90deg, transparent, #64b8eb);
- animation: pitch-run 16s linear infinite; }
-.pitch-backdrop span::after { content: ''; position: absolute; right: 0; top: -4px;
- width: 10px; height: 10px; border-radius: 50%; background: #9edbff;
- box-shadow: 0 0 16px 3px #64b8eb80; }
-.pitch-backdrop span:nth-child(2) { top: 52%; animation-delay: -6s; animation-duration: 20s;
- background: linear-gradient(90deg, transparent, #a2d969); }
-.pitch-backdrop span:nth-child(2)::after { background: #a2d969; box-shadow: 0 0 16px 3px #a2d96980; }
-.pitch-backdrop span:nth-child(3) { top: 82%; animation-delay: -12s; animation-duration: 18s; }
-@keyframes pitch-run { from { transform: translateX(0); } to { transform: translateX(400%); } }
+.pitch-backdrop {
+  position: fixed; z-index: -1; pointer-events: none; inset: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 0 18%, #15477355, transparent 50%),
+              radial-gradient(ellipse at 100% 66%, #15493842, transparent 45%);
+}
+.pitch-backdrop span {
+  position: absolute; inset: 0 -15% auto; height: 58%; opacity: .32;
+  background: url('/current.svg') center / 100% 100% no-repeat;
+  animation: current-flow 21s ease-in-out infinite alternate;
+}
+.pitch-backdrop span:nth-child(2) {
+  top: 42%; opacity: .24; rotate: 180deg;
+  animation-duration: 29s; animation-delay: -13s;
+}
+.pitch-backdrop span:last-child {
+  height: 80%; top: 5%; opacity: .13; scale: -1 1;
+  animation-duration: 37s; animation-delay: -23s;
+}
+@keyframes current-flow {
+  from { transform: translate(-9%, -7%) rotate(-6deg); }
+  50% { transform: translate(2%, 6%) rotate(2deg); }
+  to { transform: translate(9%, -2%) rotate(7deg); }
+}
 body.motion-paused .pitch-backdrop span { animation-play-state: paused; }
 .app { padding-top: 28px; }
 .fixture-section { border-top: 0; padding-top: 0; }
@@ -251,4 +258,30 @@ body.motion-paused .pitch-backdrop span { animation-play-state: paused; }
 @media (max-width:420px) {
   .site-header-inner { justify-content:center; gap:0; padding-top:8px; }
   .site-header nav { width:100%; justify-content:space-around; }
+}
+
+/* Strongest on the summary areas, quieter behind detailed results. */
+.site-header {
+  background: linear-gradient(105deg, #0f2339, #0c1422 48%, #102321);
+  border-image: linear-gradient(90deg, #65bdf252, #2a3b50, #a2d96952) 1;
+}
+.match-card, .detail-panel, .stats-strip, .track-record-link, .site-header {
+  position: relative; isolation: isolate;
+}
+.match-card, .detail-panel {
+  background-image: linear-gradient(110deg, #22588755, transparent 51%, #20604945);
+}
+.stats-strip, .outcome-panel, .track-record-link { background-image: var(--field-wash); }
+.track-record-link { padding: clamp(16px, 3vw, 28px); border-radius: var(--radius); }
+.match-card::before, .detail-panel::before, .stats-strip::before,
+.track-record-link::before, .site-header::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  pointer-events: none; background: var(--fine-lines);
+  mask-image: linear-gradient(105deg, #000, transparent 49%, #000);
+}
+.performance-table thead { background: var(--fine-lines), var(--field-wash); }
+.performance-table thead th { background: transparent; }
+@media (forced-colors: active) {
+  .match-card::before, .detail-panel::before, .stats-strip::before,
+  .track-record-link::before, .site-header::before { display: none; }
 }

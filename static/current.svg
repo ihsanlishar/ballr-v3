@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 480" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="tint">
+      <stop stop-color="#49acf9"/>
+      <stop offset=".32" stop-color="#70c6ff" stop-opacity=".36"/>
+      <stop offset=".54" stop-color="#6ecacc" stop-opacity=".12"/>
+      <stop offset=".83" stop-color="#69d3c6" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#b8ee82"/>
+    </linearGradient>
+    <g id="contours" stroke="url(#tint)" fill="none">
+      <path d="M-20 375 C285 -134 554 525 939 215 S1320 113 1460 175"/>
+      <path d="M-20 390 C285 -119 554 495 939 221 S1320 127 1460 174"/>
+      <path d="M-20 405 C285 -104 554 465 939 227 S1320 141 1460 173"/>
+      <path d="M-20 420 C285 -89 554 435 939 233 S1320 155 1460 172"/>
+    </g>
+  </defs>
+  <use xlink:href="#contours" opacity=".3" transform="translate(0 -38)"/>
+  <use xlink:href="#contours" opacity=".7" transform="translate(0 -19)"/>
+  <use xlink:href="#contours"/>
+  <use xlink:href="#contours" opacity=".55" transform="translate(0 19)"/>
+  <use xlink:href="#contours" opacity=".22" transform="translate(0 38)"/>
+</svg>
