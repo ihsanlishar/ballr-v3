@@ -1,3 +1,11 @@
+# This file estimates team strength from finished matches in kickoff order.
+# It reads results from SQLite or accepts rows supplied by the prediction code.
+# Teams start at 1500. The home team gets 50 extra points for the calculation only.
+# A 400-point lead gives the stronger team an expected score of about 0.91.
+# A win counts as 1, a draw as 0.5 and a loss as 0, regardless of the goal margin.
+# By default, each rating changes by 20 times the difference between the
+# actual and expected scores. Upsets therefore move ratings more.
+# The simulator uses the resulting team ratings to estimate match outcomes.
 """
 Elo rating engine for league play. Adapted from Ballr V2's World Cup
 approach with two key additions league play needs and knockout

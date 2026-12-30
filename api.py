@@ -1,3 +1,9 @@
+# This is where Ballr handles requests from the browser.
+# Flask serves the pages and checks the league, teams and date sent by the user.
+# It asks the prediction and reporting modules for data and returns it as JSON.
+# If the data isn't ready, the browser gets an error it can handle.
+# A shared request limit keeps expensive calls from tying up the server.
+# At startup, a lock keeps the same process from starting its background jobs twice.
 # api.py
 """
 Ballr's backend. Serves predictions, live market comparisons, and the

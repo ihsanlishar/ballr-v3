@@ -1,3 +1,12 @@
+# This file checks saved predictions against the results supplied by performance.py.
+# It sets aside unfinished matches and excludes fixtures whose teams or kickoff changed.
+# Accuracy is the share of matches where the most likely outcome was correct.
+# The Brier score adds up squared errors across all three probabilities per match.
+# Log loss penalizes giving the actual result a very low probability.
+# We also group probabilities in 10-point percentage bands to see how often
+# each outcome happened compared with how often we expected it.
+# The report includes overall scores and keeps only the latest 50 matches
+# and 50 misses for review so the lists stay small.
 """Streaming evaluation of immutable forecasts; no provider calls or model fitting."""
 import json
 import math

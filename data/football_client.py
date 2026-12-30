@@ -1,3 +1,9 @@
+# This file fetches a season's matches from football-data.org.
+# The fixture and results modules pass in a competition code and can specify
+# a season. If they leave it out, we use the current season.
+# We keep only the match ID, kickoff, status, team names and full-time scores.
+# Both modules share the same list for 120 seconds to avoid repeat downloads.
+# New requests start at least 6.2 seconds apart to limit traffic to the provider.
 """Cached season requests with shared pacing for football-data.org."""
 import os
 import threading

@@ -1,3 +1,13 @@
+# This file estimates match outcomes and likely scorelines separately.
+# For outcomes, we use the teams' Elo ratings and a 50-point home advantage.
+# We subtract 0.5 from the home team's expected score and multiply by 4
+# to get a margin centered on zero when the teams are evenly matched.
+# We add random noise with a standard deviation of 1.3 in each of 50,000 trials.
+# Margins within 0.55 of zero count as draws. The sign decides the other trials.
+# For scorelines, we use finished matches from SQLite. Each step back in time
+# keeps 85% of the base weight, and the last three games get 50% more defensive weight.
+# A Poisson model turns expected goals into probabilities for each goal count.
+# The prediction code gets outcome percentages, a score grid and the top three scores.
 """
 Given two teams' current Elo ratings, simulates a match outcome
 distribution via Monte Carlo — 50,000 samples by default.

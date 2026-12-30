@@ -1,3 +1,9 @@
+# This file opens SQLite connections and sets up Ballr's database at startup.
+# Callers can supply a file path or use the one from the app configuration.
+# SQLite waits up to 10 seconds for a lock before reporting an error.
+# We enable write-ahead logging so readers can keep working during updates.
+# Each module creates its own tables for matches, prices or saved forecasts.
+# Callers get a connection that they are responsible for closing.
 """Consistent SQLite connections; callers close connections explicitly."""
 import sqlite3
 from pathlib import Path

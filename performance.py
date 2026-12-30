@@ -1,3 +1,11 @@
+# This file saves predictions before kickoff so we can check them against results.
+# Every five minutes, it looks in SQLite for matches starting in the next 24 hours.
+# It asks the prediction code for each new forecast and scales the three outcome
+# probabilities to add up to 1, accounting for rounding.
+# Each match ID gets one archive entry so later updates can't replace the pick.
+# When a Beta forecast is available, both forecasts are saved in one transaction.
+# For performance reports, we pair the saved picks with results from SQLite
+# and pass them to diagnostics for scoring.
 """Immutable pre-kickoff forecasts and honest, forward-looking evaluation."""
 import beta
 import json
