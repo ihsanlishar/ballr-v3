@@ -4,6 +4,7 @@ let controller;
 let generation = 0;
 let currentReport = null;
 const pct = value => value == null ? '—' : `${(value * 100).toFixed(1)}%`;
+const matchesEvaluated = count => `${count ?? '—'} ${count === 1 ? 'match' : 'matches'} evaluated`;
 async function loadPerformance() {
   const current = ++generation;
   if (controller) controller.abort();
@@ -21,8 +22,10 @@ async function loadPerformance() {
     byId('performance-message').textContent = data.evaluated
       ? `${data.pending} forecasts awaiting results; ${data.excluded} excluded. ${data.evaluated < 100 ? 'Early sample — too small to draw strong conclusions.' : ''}`
       : `No completed predictions to evaluate yet. ${data.pending} forecasts awaiting results. This page will fill in as matches finish.`;
-    byId('evaluated').textContent = data.evaluated;
+    byId('evaluated').textContent = matchesEvaluated(data.evaluated);
     byId('accuracy').textContent = pct(data.accuracy);
+    byId('confident-accuracy').textContent = pct(data.confidence_at_least_50?.accuracy);
+    byId('confident-evaluated').textContent = matchesEvaluated(data.confidence_at_least_50?.count);
     byId('brier').textContent = data.brier == null ? '—' : data.brier.toFixed(3);
     byId('baseline').textContent = data.baseline_brier == null ? '—' : data.baseline_brier.toFixed(3);
     byId('model-version').textContent = `Model version: ${data.model_version}. Scores on this page apply only to this version.`;

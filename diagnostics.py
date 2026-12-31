@@ -31,6 +31,7 @@ def finish(value):
 def evaluate(rows, league, version):
     """Rows are ordered by kickoff; only the latest 50 audits are retained in RAM."""
     total = group()
+    confident_count = confident_correct = 0
     recorded = excluded = pending = 0
     first = last = None
     log_loss = baseline_brier = baseline_loss = baseline_correct = home_correct = 0
@@ -54,7 +55,11 @@ def evaluate(rows, league, version):
         probs, baseline = row[7:10], row[10:13]
         # Preserve historical scoring: exact ties resolve home, then draw, then away.
         pick = max(range(3), key=lambda i: probs[i])
+        pick_confidence = probs[pick]
         correct = int(pick == outcome)
+        if pick_confidence >= 0.5:
+            confident_count += 1
+            confident_correct += correct
         brier = sum((p - int(i == outcome)) ** 2 for i, p in enumerate(probs))
         loss = -math.log(max(1e-15, probs[outcome]))
         log_loss += loss
@@ -63,11 +68,11 @@ def evaluate(rows, league, version):
         baseline_correct += int(max(range(3), key=lambda i: baseline[i]) == outcome)
         home_correct += int(outcome == 0)
         matrix[outcome][pick] += 1
-        bucket = min(9, int(max(probs) * 10))
+        bucket = min(9, int(pick_confidence * 10))
         for value in (total, months.setdefault(row[4][:7], group()), confidence[bucket]):
             value['count'] += 1
             value['correct'] += correct
-            value['confidence_sum'] += max(probs)
+            value['confidence_sum'] += pick_confidence
             value['brier_sum'] += brier
         for i, p in enumerate(probs):
             value = calibration[min(9, int(p * 10))]
@@ -86,6 +91,10 @@ def evaluate(rows, league, version):
     divide = lambda value: value / n if n else None
     return dict(league=league, model_version=version, recorded=recorded, evaluated=n,
                 excluded=excluded, pending=pending, accuracy=divide(total['correct']),
+                confidence_at_least_50=dict(
+                    count=confident_count,
+                    accuracy=confident_correct / confident_count if confident_count else None,
+                ),
                 brier=divide(total['brier_sum']), baseline_brier=divide(baseline_brier),
                 log_loss=divide(log_loss), baseline_log_loss=divide(baseline_loss),
                 baseline_accuracy=divide(baseline_correct), home_baseline_accuracy=divide(home_correct),

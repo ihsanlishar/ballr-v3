@@ -47,6 +47,20 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertTrue(math.isfinite(data['log_loss']))
         self.assertEqual(data['confidence'][0]['range'], '90–100%')
 
+    def test_confident_accuracy_uses_inclusive_threshold_and_evaluated_matches(self):
+        low_confidence = forecast(1, (.499, .301, .2))
+        exactly_half = forecast(2, (.5, .3, .2))
+        missed = forecast(3, (.7, .2, .1), (0, 1))
+        changed = forecast(4)
+        changed[16] = '2026-10-02T12:00:00Z'
+        pending = forecast(5)
+        pending[13] = 'TIMED'
+        data = evaluate([low_confidence, exactly_half, missed, changed, pending], 'x', 'v')
+        self.assertEqual(data['evaluated'], 3)
+        self.assertEqual(data['confidence_at_least_50'], {'count': 2, 'accuracy': .5})
+        data = evaluate([low_confidence], 'x', 'v')
+        self.assertEqual(data['confidence_at_least_50'], {'count': 0, 'accuracy': None})
+
     def test_audit_is_bounded_and_keeps_latest_misses(self):
         data = evaluate((forecast(i, (.1,.1,.8)) for i in range(1000)), 'x','v')
         self.assertEqual(data['evaluated'], 1000)

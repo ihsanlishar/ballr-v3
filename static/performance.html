@@ -27,8 +27,8 @@
 <button id="performance-retry" type="button" hidden>Retry</button>
 <section id="performance-content" hidden>
 <div class="stats-strip simple-stats">
-<div class="stat"><span class="stat-value" id="evaluated">—</span><span class="stat-label">matches evaluated</span></div>
-<div class="stat"><span class="stat-value" id="accuracy">—</span><span class="stat-label">correct picks</span></div>
+<div class="stat"><span class="stat-value" id="accuracy">—</span><span class="stat-label">Overall accuracy</span><span class="stat-label" id="evaluated">— matches evaluated</span></div>
+<div class="stat"><span class="stat-value" id="confident-accuracy">—</span><span class="stat-label">Accuracy at ≥50% confidence</span><span class="stat-label" id="confident-evaluated">— matches evaluated</span></div>
 </div>
 <p id="performance-range"></p>
 <section class="diagnostic-section" aria-labelledby="baseline-title"><h2 id="baseline-title">Compared with simple picks</h2>
@@ -58,7 +58,7 @@
 <details class="how-to"><summary>How we measure</summary><div class="how-to-body">
 <p>Ballr checks every five minutes and saves the first available forecast within 24 hours of kickoff, while results data is fresh. A saved prediction is never overwritten. Recording begins when this feature is deployed; older matches are not retroactively added.</p>
 <p>The Brier score measures all three probabilities. Lower is better; equal one-third probabilities score 0.667. The baseline uses historical home/draw/away frequencies available to Ballr at the time of each prediction.</p>
-<p>Postponed matches with changed kickoff times or teams are excluded. This page evaluates the win/draw/win model only, not exact scorelines or betting returns. Small samples do not establish predictive skill. Exact ties in the top probability are scored in home, draw, away order. Reports cover all retained forecasts for the displayed model version, not necessarily a full season.</p>
+<p>Reports cover retained forecasts for the selected league and displayed model version. Finished matches with changed kickoff times or teams are excluded. The ≥50% figure counts evaluated matches where Ballr’s top outcome had a saved probability of at least 50%. This page evaluates the win/draw/win model only, not exact scorelines or betting returns. Small samples do not establish predictive skill. Exact ties in the top probability are scored in home, draw, away order.</p>
 <p>Input snapshots begin with this update and retain the latest 5,000 records across leagues. Older forecasts remain scored even after their input snapshots expire. No historical input snapshots are reconstructed.</p>
 <p id="model-version"></p>
 </div></details>
