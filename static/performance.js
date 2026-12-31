@@ -4,7 +4,31 @@ let controller;
 let generation = 0;
 let currentReport = null;
 const pct = value => value == null ? '—' : `${(value * 100).toFixed(1)}%`;
-const matchesEvaluated = count => `${count ?? '—'} ${count === 1 ? 'match' : 'matches'} evaluated`;
+const wholePct = new Intl.NumberFormat(undefined, {style: 'percent'});
+function renderAccuracy(valueId, barId, accuracy) {
+  byId(valueId).textContent = pct(accuracy);
+  const bar = byId(barId);
+  bar.hidden = accuracy == null;
+  bar.value = accuracy ?? 0;
+}
+function pickCount(accuracy, count, emptyMessage) {
+  return accuracy == null ? emptyMessage : `${Math.round(accuracy * count)} correct out of ${count}`;
+}
+function renderOverview(data) {
+  const confident = data.confidence_at_least_50;
+  renderAccuracy('accuracy', 'accuracy-bar', data.accuracy);
+  renderAccuracy('confident-accuracy', 'confident-accuracy-bar', confident?.accuracy);
+  byId('evaluated').textContent = pickCount(data.accuracy, data.evaluated, 'No picks evaluated yet');
+  byId('confident-evaluated').textContent = pickCount(confident?.accuracy, confident?.count,
+    confident ? 'No evaluated picks reached 50% confidence' : 'Confidence breakdown unavailable');
+  byId('confidence-coverage').textContent = confident?.count > 0 && data.evaluated > 0
+    ? `${wholePct.format(confident.count / data.evaluated)} of all evaluated picks` : '';
+  byId('baseline-match-count').textContent = data.evaluated
+    ? `Correct picks on the same ${data.evaluated} ${data.evaluated === 1 ? 'match' : 'matches'}`
+    : 'The comparison will appear once matches are evaluated.';
+  renderAccuracy('baseline-ballr-accuracy', 'baseline-ballr-bar', data.accuracy);
+  renderAccuracy('baseline-home-accuracy', 'baseline-home-bar', data.home_baseline_accuracy);
+}
 async function loadPerformance() {
   const current = ++generation;
   if (controller) controller.abort();
@@ -22,10 +46,7 @@ async function loadPerformance() {
     byId('performance-message').textContent = data.evaluated
       ? `${data.pending} forecasts awaiting results; ${data.excluded} excluded. ${data.evaluated < 100 ? 'Early sample — too small to draw strong conclusions.' : ''}`
       : `No completed predictions to evaluate yet. ${data.pending} forecasts awaiting results. This page will fill in as matches finish.`;
-    byId('evaluated').textContent = matchesEvaluated(data.evaluated);
-    byId('accuracy').textContent = pct(data.accuracy);
-    byId('confident-accuracy').textContent = pct(data.confidence_at_least_50?.accuracy);
-    byId('confident-evaluated').textContent = matchesEvaluated(data.confidence_at_least_50?.count);
+    renderOverview(data);
     byId('brier').textContent = data.brier == null ? '—' : data.brier.toFixed(3);
     byId('baseline').textContent = data.baseline_brier == null ? '—' : data.baseline_brier.toFixed(3);
     byId('model-version').textContent = `Model version: ${data.model_version}. Scores on this page apply only to this version.`;

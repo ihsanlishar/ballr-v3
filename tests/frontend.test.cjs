@@ -78,23 +78,35 @@ test('saved fixture warning disappears after a fresh response', async () => {
   assert.equal(h.elements.get('data-freshness').hidden, true);
 });
 
-test('performance page renders empty sample and exposes retry on failure', async () => {
+test('performance page renders empty and evaluated samples and exposes retry on failure', async () => {
   const elements = new Map();
   const element = () => ({hidden: true, textContent: '', value: 'premier_league',
     children: [], addEventListener() {}, appendChild(child) {this.children.push(child);},
     replaceChildren() {this.children = [];}});
   const document = {getElementById(id) {if (!elements.has(id)) elements.set(id, element()); return elements.get(id);}, createElement: element};
   let failure = false;
+  const report = {evaluated: 0, pending: 2, excluded: 0, accuracy: null, brier: null, baseline_brier: null,
+    model_version: 'test', first_recorded: null, confidence_at_least_50: {count: 0, accuracy: null},
+    calibration: [{range: '0–10%', count: 0, predicted: null, observed: null}]};
   const context = vm.createContext({document, AbortController, console, setTimeout: () => 1, clearTimeout() {},
-    fetch: async () => failure ? response({error: 'Please retry'}, false) : response({
-      evaluated: 0, pending: 2, excluded: 0, accuracy: null, brier: null, baseline_brier: null,
-      model_version: 'test', first_recorded: null, calibration: [{range: '0–10%', count: 0, predicted: null, observed: null}]})});
+    fetch: async () => failure ? response({error: 'Please retry'}, false) : response(report)});
   vm.runInContext(fs.readFileSync('static/performance.js', 'utf8'), context);
   await vm.runInContext('loadPerformance()', context);
   assert.match(elements.get('performance-message').textContent, /No completed predictions/);
   assert.equal(elements.get('brier').textContent, '—');
   assert.equal(elements.get('calibration').children.length, 1);
   assert.equal(elements.get('performance-content').hidden, false);
+  assert.equal(elements.get('confident-accuracy-bar').hidden, true);
+  Object.assign(report, {evaluated: 129, accuracy: 60 / 129, pending: 0, excluded: 1,
+    home_baseline_accuracy: 54 / 129, confidence_at_least_50: {count: 40, accuracy: 21 / 40}});
+  await vm.runInContext('loadPerformance()', context);
+  assert.equal(elements.get('evaluated').textContent, '60 correct out of 129');
+  assert.equal(elements.get('confident-evaluated').textContent, '21 correct out of 40');
+  assert.match(elements.get('confidence-coverage').textContent, /31\s*%/);
+  assert.equal(elements.get('confident-accuracy-bar').value, .525);
+  assert.equal(elements.get('confident-accuracy-bar').hidden, false);
+  assert.equal(elements.get('baseline-home-bar').value, 54 / 129);
+  assert.match(elements.get('performance-message').textContent, /1 excluded/);
   failure = true;
   await vm.runInContext('loadPerformance()', context);
   assert.equal(elements.get('performance-content').hidden, true);
